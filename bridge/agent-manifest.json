@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "spillkit"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

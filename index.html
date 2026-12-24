@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Spillkit: first aid for a leaked API key, token or password. Paste what leaked, get the exact steps to revoke, check and replace it, in the right order. Runs in your browser.">
+    <title>Spillkit · first aid for a leaked key</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="js/app.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <div class="tape" aria-hidden="true"></div>
+    <header class="top">
+      <a class="mark" href="#">SPILL<span>KIT</span></a>
+      <p class="kitno">Kit 01 · Leaked credentials</p>
+      <nav aria-label="Sections"><a href="#paste">Paste</a><a href="#where">Where</a><a href="#kit">Steps</a><a href="#history">Git history</a><a href="#assistant">Ask</a><a href="#peers">For agent sites</a></nav>
+    </header>
+
+    <main>
+      <section class="lead" aria-labelledby="lead-title">
+        <h1 id="lead-title">A key leaked.<br>Do these in order.</h1>
+        <p class="lead-sub">Paste the file, log or message it leaked in. Spillkit finds every credential in it, works out which service each one belongs to, and gives you the steps to kill it, check whether it was used, and replace it without leaking it again.</p>
+        <ul class="facts">
+          <li><strong>The text stays in this tab.</strong> Nothing you paste is uploaded or saved. Only masked values, like <code>sk-proj-…Q7xA</code>, and your ticked steps are kept in this browser.</li>
+          <li><strong>The assistant never sees a raw key.</strong> It reads masked findings. If you type a key into the chat, Spillkit masks it before it is sent.</li>
+          <li><strong id="rule-count">Dozens of kinds of credentials,</strong> each with steps that link to the provider's own console.</li>
+        </ul>
+      </section>
+
+      <section id="paste" class="panel" aria-labelledby="paste-title">
+        <div class="panel-head"><span class="num">1</span><h2 id="paste-title">Paste what leaked</h2></div>
+        <label for="leak-box" class="visually-hidden">Text that contains the leaked credential</label>
+        <textarea id="leak-box" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="A .env file, a config, a stack trace, a chat message, a commit diff…"></textarea>
+        <div class="row">
+          <button id="scan-button" type="button" class="primary">Scan</button>
+          <button id="example-button" type="button" class="quiet">Try a made-up example</button>
+          <button id="clear-button" type="button" class="quiet danger">Start over</button>
+          <p id="scan-status" class="status" role="status"></p>
+        </div>
+        <div id="findings" class="findings" hidden>
+          <table>
+            <caption class="visually-hidden">Credentials found</caption>
+            <thead><tr><th scope="col">Level</th><th scope="col">What</th><th scope="col">Where</th><th scope="col">Masked</th><th scope="col">Fingerprint</th></tr></thead>
+            <tbody id="findings-body"></tbody>
+          </table>
+          <ul id="notes" class="notes"></ul>
+        </div>
+      </section>
+
+      <section id="where" class="panel" aria-labelledby="where-title">
+        <div class="panel-head"><span class="num">2</span><h2 id="where-title">Where did it go?</h2></div>
+        <fieldset class="chips">
+          <legend class="visually-hidden">Where the credential leaked</legend>
+          <div id="exposure-choices" class="chip-row"></div>
+        </fieldset>
+        <div class="row when">
+          <label for="leaked-at">When, if you know</label>
+          <input id="leaked-at" type="datetime-local">
+          <p id="exposure-why" class="why"></p>
+        </div>
+      </section>
+
+      <section id="kit" class="panel" aria-labelledby="kit-title">
+        <div class="panel-head"><span class="num">3</span><h2 id="kit-title">The steps</h2>
+          <p class="progress"><span id="progress-text">Nothing to do yet</span><span class="bar"><span id="progress-bar"></span></span></p>
+        </div>
+        <p id="kit-empty" class="empty">Scan something first. The steps for every service it finds appear here: all the "stop" steps first, so every leaked value is dead before you start looking at logs.</p>
+        <ol id="kit-list" class="kit-list"></ol>
+      </section>
+
+      <section id="history" class="panel" aria-labelledby="history-title">
+        <div class="panel-head"><span class="num">4</span><h2 id="history-title">Take it out of Git history</h2></div>
+        <p>Deleting the file in a new commit is not enough: the key is still in every older commit. Revoke it first, then rewrite history.</p>
+        <form id="purge-form" class="purge-form">
+          <label>Mode
+            <select id="purge-mode" name="mode">
+              <option value="remove_files">Remove whole files</option>
+              <option value="replace_text">Keep files, replace only the leaked values</option>
+            </select>
+          </label>
+          <label>Files (one per line)
+            <textarea id="purge-paths" name="paths" rows="2" spellcheck="false" placeholder=".env"></textarea>
+          </label>
+          <label>Branch <input id="purge-branch" name="branch" value="main" spellcheck="false"></label>
+          <label>Tool
+            <select id="purge-tool" name="tool">
+              <option value="filter-repo">git filter-repo</option>
+              <option value="bfg">BFG Repo-Cleaner</option>
+            </select>
+          </label>
+          <button type="submit" class="primary">Write the commands</button>
+          <button id="replacements-button" type="button" class="quiet">Download replacements.txt</button>
+        </form>
+        <p id="purge-status" class="status" role="status"></p>
+        <ol id="purge-steps" class="purge-steps"></ol>
+      </section>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <div class="panel-head"><span class="num">?</span><h2 id="assistant-heading">Ask Spillkit</h2></div>
+        <p>Tell it what happened in your own words: it reads the scan, picks where it leaked, ticks steps as you finish them, and writes the Git commands for your repository. If a new key fails, it can ask <a href="https://brandosabatini.github.io/upstream-agent/">Upstream</a> whether the provider is down, after you agree.</p>
+        <p class="assistant-note">Your messages and the masked findings go to the AI provider you choose in the settings below. Raw keys don't: they stay in the box above. You confirm before anything is wiped.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. Everything above still works without it.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-tools">
+            <div data-ns-slot="agents"></div>
+            <details class="assistant-settings">
+              <summary>⚙ AI model settings</summary>
+              <div data-ns-slot="settings"></div>
+            </details>
+          </div>
+          <div data-ns-slot="chat"></div>
+        </div>
+      </section>
+
+      <section id="peers" class="panel peers" aria-labelledby="peers-title">
+        <div class="panel-head"><span class="num">↔</span><h2 id="peers-title">For other agent sites</h2></div>
+        <p>Before your assistant sends a visitor's words to a partner site, ask Spillkit whether they hold a key. Spillkit's network runs in your visitor's browser, on your model, and its check runs in a hidden frame on this site: the text is not uploaded anywhere.</p>
+        <div class="peer-grid">
+          <div>
+            <h3>Add it to your network</h3>
+            <pre><code id="peer-snippet">"tools": ["https://zerotracedev.github.io/spillkit/spillkit"]</code></pre>
+            <p>and put <code>https://zerotracedev.github.io</code> in your manifest's <code>allowed_peers</code>.</p>
+          </div>
+          <div>
+            <h3>What any site can call</h3>
+            <dl class="shared">
+              <dt><code>check_text_for_secrets</code></dt><dd>Masked findings for a text: kind, service, line, level. Never the value.</dd>
+              <dt><code>get_playbook</code></dt><dd>The steps for one service, with where it leaked.</dd>
+              <dt><code>get_purge_recipe</code></dt><dd>Git commands to remove a file or value from history.</dd>
+            </dl>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p>Spillkit is an open agentic website: <a href="agent-manifest.json">agent-manifest.json</a> · <a href="spillkit.network.json">spillkit.network.json</a> · <a href="https://github.com/zerotracedev/spillkit">source</a>. Steps link to each provider's own pages; check them there, since consoles change.</p>
+    </footer>
+  </body>
+</html>

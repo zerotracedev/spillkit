@@ -1,0 +1,90 @@
+{
+  "brand": "Spillkit",
+  "networks": [
+    {
+      "name": "spillkit",
+      "front_man": "spillkit_desk",
+      "hocon": "./spillkit.network.json",
+      "description": "First aid for a leaked API key, token or password: paste what leaked, then revoke, check and replace each credential in order. The assistant never sees a raw key.",
+      "tags": [
+        "agentified-website",
+        "security",
+        "secrets",
+        "incident-response",
+        "git"
+      ],
+      "sample_queries": [
+        "I pushed my .env to a public GitHub repo an hour ago. I pasted it in the box. What do I do first?",
+        "I've deleted the AWS key. What's next?",
+        "Give me the commands to remove config/.env from my repo's history. The branch is main.",
+        "Check this before I post it in our team chat: staging is postgres://app:Winter2026demo@10.0.4.12/app",
+        "My new OpenAI key returns 503 errors. Is it OpenAI or me?",
+        "Can you revoke the key for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://brandosabatini.github.io"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner site in allowed_peers (Upstream, for provider status), after the visitor agrees. Any site may call Spillkit: its bridge shares three reads with every origin."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "spillkit",
+    "front_man": "spillkit_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#161513"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "spillkit",
+        "front_man": "spillkit_desk",
+        "aliases": [
+          "spillkit",
+          "spillkit_desk"
+        ],
+        "url": "spillkit"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_kit_state",
+      "scan_box",
+      "check_text_for_secrets",
+      "get_playbook",
+      "set_exposure",
+      "mark_step",
+      "get_purge_recipe",
+      "clear_kit"
+    ]
+  }
+}
